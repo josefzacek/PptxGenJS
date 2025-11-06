@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clone Slides from samplepptx.pptx</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PptxGenJS/3.12.0/pptxgen.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+      
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .file-info {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .file-info.show {
+            display: block;
+        }
+
+        .slides-section {
+            display: none;
+        }
+
+        .slides-section.show {
+            display: block;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .counter {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .slides-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .slide-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f9f9f9;
+            text-align: center;
+        }
+
+        .slide-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+
+        .slide-card.selected {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea10 0%, #764ba210 100%);
+        }
+
+        .slide-number {
+            font-size: 32px;
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .slide-label {
+            font-size: 13px;
+            color: #666;
+        }
+
+        .checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #667eea;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            margin-bottom: 10px;
+        }
+
+        .slide-card.selected .checkbox {
+            background: #667eea;
+        }
+
+        .checkbox::after {
+            content: '✓';
+            color: white;
+            font-size: 14px;
+            display: none;
+        }
+
+        .slide-card.selected .checkbox::after {
+            display: block;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .status.show {
+            display: block;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+
+        <div class="content">
+
+            <div class="slides-section" id="slidesSection">
+                <!-- <h2 class="section-title">
+                    Select Slides to Keep
+                    <span class="counter" id="selectedCount">0 selected</span>
+                </h2> -->
+                <div class="slides-grid" id="slidesGrid"></div>
+
+                <div class="controls">
+                    <button class="btn" id="exportBtn" disabled>
+                        Export Selected Slides
+                    </button>
+      
+                </div>
+            </div>
+
+            <div class="status" id="status"></div>
+        </div>
+    </div>
+
+    <script>
+        let pptxData = null;
+        let slideCount = 0;
+        let selectedSlides = new Set();
+        let fileName = 'samplepptx.pptx';
+
+        const fileInfo = document.getElementById('fileInfo');
+        const loading = document.getElementById('loading');
+        const slidesSection = document.getElementById('slidesSection');
+        const slidesGrid = document.getElementById('slidesGrid');
+        const status = document.getElementById('status');
+
+        // Auto-load samplepptx.pptx on page load
+        window.addEventListener('load', async () => {
+            await loadSampleFile();
+        });
+
+        async function loadSampleFile() {
+            //loading.classList.add('show');
+
+            try {
+                const response = await fetch('./samplepptx.pptx');
+                if (!response.ok) {
+                    throw new Error('samplepptx.pptx file not found');
+                }
+                
+                const arrayBuffer = await response.arrayBuffer();
+                await handleFile(arrayBuffer);
+                
+            } catch (error) {
+                // showStatus('Error loading samplepptx.pptx: ' + error.message, 'error');
+                // fileInfo.innerHTML = `
+                //     <strong>❌ Error:</strong> Cannot load samplepptx.pptx
+                //     <div style="margin-top: 5px; font-size: 12px; color: #666;">
+                //         Make sure samplepptx.pptx exists in the current directory
+                //     </div>
+                // `;
+            } finally {
+                //loading.classList.remove('show');
+            }
+        }
+
+        async function handleFile(arrayBuffer) {
+            try {
+                pptxData = arrayBuffer;
+                
+                const zip = await JSZip.loadAsync(arrayBuffer);
+                
+                // Count slides by looking for slide files
+                const slideFiles = Object.keys(zip.files).filter(name => 
+                    name.match(/ppt\/slides\/slide\d+\.xml$/)
+                );
+                slideCount = slideFiles.length;
+
+                if (slideCount === 0) {
+                    throw new Error('No slides found in the presentation');
+                }
+
+                displaySlides();
+                
+                fileInfo.innerHTML = `
+                    <strong>� ${fileName}</strong><br>
+                    <span style="color: #666;">Total slides: ${slideCount} | Ready to clone!</span>
+                `;
+                
+            } catch (error) {
+                throw new Error('Error reading PPTX file: ' + error.message);
+            }
+        }
+
+        function displaySlides() {
+            slidesGrid.innerHTML = '';
+            selectedSlides.clear();
+            
+            // Select all slides by default
+            for (let i = 1; i <= slideCount; i++) {
+                selectedSlides.add(i);
+            }
+
+            for (let i = 1; i <= slideCount; i++) {
+                const card = document.createElement('div');
+                card.className = 'slide-card selected';
+                card.onclick = () => toggleSlide(i);
+                
+                card.innerHTML = `
+                    <div class="checkbox"></div>
+                    <div class="slide-number">${i}</div>
+                    <div class="slide-label">Slide ${i}</div>
+                `;
+                
+                slidesGrid.appendChild(card);
+            }
+
+            slidesSection.classList.add('show');
+            updateCounter();
+        }
+
+        function toggleSlide(slideNum) {
+            if (selectedSlides.has(slideNum)) {
+                selectedSlides.delete(slideNum);
+            } else {
+                selectedSlides.add(slideNum);
+            }
+            renderSlides();
+        }
+
+        function renderSlides() {
+            const cards = slidesGrid.querySelectorAll('.slide-card');
+            cards.forEach((card, index) => {
+                const slideNum = index + 1;
+                if (selectedSlides.has(slideNum)) {
+                    card.classList.add('selected');
+                } else {
+                    card.classList.remove('selected');
+                }
+            });
+            updateCounter();
+        }
+
+        function updateCounter() {
+            const count = selectedSlides.size;
+            // document.getElementById('selectedCount').textContent = `${count} of ${slideCount} selected`;
+            document.getElementById('exportBtn').disabled = count === 0;
+        }
+
+        // document.getElementById('selectAllBtn').onclick = () => {
+        //     selectedSlides.clear();
+        //     for (let i = 1; i <= slideCount; i++) {
+        //         selectedSlides.add(i);
+        //     }
+        //     renderSlides();
+        // };
+
+        // document.getElementById('deselectAllBtn').onclick = () => {
+        //     selectedSlides.clear();
+        //     renderSlides();
+        // };
+
+        // document.getElementById('newFileBtn').onclick = () => {
+        //     pptxData = null;
+        //     slideCount = 0;
+        //     selectedSlides.clear();
+        //     fileInput.value = '';
+        //     fileInfo.classList.remove('show');
+        //     slidesSection.classList.remove('show');
+        //     uploadSection.style.display = 'block';
+        //     status.classList.remove('show');
+        // };
+
+        document.getElementById('exportBtn').onclick = async () => {
+            const btn = document.getElementById('exportBtn');
+            btn.disabled = true;
+            btn.textContent = 'Processing...';
+            
+            showStatus('Creating your presentation with selected slides...', 'info');
+
+            try {
+                const zip = await JSZip.loadAsync(pptxData);
+                const newZip = new JSZip();
+
+                // Get sorted selected slides
+                const selectedArray = Array.from(selectedSlides).sort((a, b) => a - b);
+                
+                // Copy all files except slides and slide relationships
+                for (const [path, file] of Object.entries(zip.files)) {
+                    if (!file.dir && 
+                        !path.match(/ppt\/slides\/slide\d+\.xml$/) &&
+                        !path.match(/ppt\/slides\/_rels\/slide\d+\.xml\.rels$/)) {
+                        const content = await file.async('arraybuffer');
+                        newZip.file(path, content);
+                    }
+                }
+
+                // Copy selected slides and renumber them
+                for (let i = 0; i < selectedArray.length; i++) {
+                    const oldNum = selectedArray[i];
+                    const newNum = i + 1;
+                    
+                    // Copy slide XML
+                    const slidePath = `ppt/slides/slide${oldNum}.xml`;
+                    if (zip.files[slidePath]) {
+                        const content = await zip.files[slidePath].async('arraybuffer');
+                        newZip.file(`ppt/slides/slide${newNum}.xml`, content);
+                    }
+                    
+                    // Copy slide relationships
+                    const relsPath = `ppt/slides/_rels/slide${oldNum}.xml.rels`;
+                    if (zip.files[relsPath]) {
+                        const content = await zip.files[relsPath].async('arraybuffer');
+                        newZip.file(`ppt/slides/_rels/slide${newNum}.xml.rels`, content);
+                    }
+                }
+
+                // Update presentation.xml to reference only selected slides
+                const presPath = 'ppt/presentation.xml';
+                if (zip.files[presPath]) {
+                    let presXml = await zip.files[presPath].async('text');
+                    
+                    // Remove all slide references
+                    presXml = presXml.replace(/<p:sldIdLst>[\s\S]*?<\/p:sldIdLst>/, '<p:sldIdLst></p:sldIdLst>');
+                    
+                    // Add new slide references
+                    let sldIdLst = '<p:sldIdLst>';
+                    selectedArray.forEach((_, i) => {
+                        const id = 256 + i;
+                        const rId = `rId${i + 2}`;
+                        sldIdLst += `<p:sldId id="${id}" r:id="${rId}"/>`;
+                    });
+                    sldIdLst += '</p:sldIdLst>';
+                    
+                    presXml = presXml.replace('<p:sldIdLst></p:sldIdLst>', sldIdLst);
+                    newZip.file(presPath, presXml);
+                }
+
+                // Update presentation.xml.rels
+                const presRelsPath = 'ppt/_rels/presentation.xml.rels';
+                if (zip.files[presRelsPath]) {
+                    let relsXml = await zip.files[presRelsPath].async('text');
+                    
+                    // Remove slide relationships
+                    relsXml = relsXml.replace(/<Relationship[^>]*Target="slides\/slide\d+\.xml"[^>]*\/>/g, '');
+                    
+                    // Add new slide relationships
+                    let newRels = '';
+                    selectedArray.forEach((_, i) => {
+                        const rId = `rId${i + 2}`;
+                        newRels += `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${i + 1}.xml"/>`;
+                    });
+                    
+                    relsXml = relsXml.replace('</Relationships>', newRels + '</Relationships>');
+                    newZip.file(presRelsPath, relsXml);
+                }
+
+                // Generate and download
+                const blob = await newZip.generateAsync({ type: 'blob' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName.replace('.pptx', '_selected.pptx');
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                showStatus(`✓ Successfully exported ${selectedArray.length} slide(s)!`, 'success');
+
+            } catch (error) {
+                showStatus('✗ Error creating presentation: ' + error.message, 'error');
+                console.error(error);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Export Selected Slides';
+            }
+        };
+
+        function showStatus(message, type) {
+            status.textContent = message;
+            status.className = `status ${type} show`;
+        }
+    </script>
+</body>
+</html>
